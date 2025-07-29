@@ -82,10 +82,10 @@ class AppointmentController extends Controller implements HasMiddleware
      */
     public function destroy(Appointment $appointment)
     {
-        Gate::authorize('modify');
+        Gate::authorize('modify', $appointment);
 
         $appointment->delete();
 
-        return "Deleted";
+        return ["message" => "Appointment deleted successfully"];
     }
 }

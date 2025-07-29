@@ -54,6 +54,8 @@ Route::post('/update-password', [UserSettingsController::class, 'changePassword'
 
 //Admin part
 Route::get('/admin/appointments', [AdminController::class, 'index'])->middleware('auth:sanctum');
-Route::put('/admin/appointments/{id}', [AdminController::class, 'update'])->middleware('auth:sanctum');
-Route::delete('/admin/appointments/{id}', [AdminController::class, 'destroy'])->middleware('auth:sanctum');
+Route::get('/admin/users', [AdminController::class, 'indexUsers'])->middleware('auth:sanctum');
+Route::put('/admin/appointments/{id}', [AdminController::class, 'updateAppointment'])->middleware('auth:sanctum');
+Route::delete('/admin/appointments/{id}', [AdminController::class, 'destroyAppointment'])->middleware('auth:sanctum');
+Route::delete('/admin/users/{id}', [AdminController::class, 'destroyUser'])->middleware('auth:sanctum');
 

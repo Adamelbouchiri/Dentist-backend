@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Models\Appointment;
+use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
@@ -12,7 +13,7 @@ class AdminController extends Controller
     {
         $query = Appointment::query();
 
-        // Filter: today, week, month
+        //Filter: today, week, month
         if ($request->has('filter')) {
             switch ($request->filter) {
                 case 'today':
@@ -47,7 +48,25 @@ class AdminController extends Controller
         return response()->json($appointments);
     }
 
-    public function update(Request $request, $id)
+    public function indexUsers(Request $request)
+    {
+        $query = User::query();
+
+        if ($request->has('search')) {
+            $query->where(function ($q) use ($request) {
+                $q->whereRaw('LOWER(name) LIKE ?', ['%' . strtolower($request->search) . '%'])
+                ->orWhereRaw('LOWER(email) LIKE ?', ['%' . strtolower($request->search) . '%']);
+            });
+        }
+
+        $users = $query->with("secondRegistration")
+            ->orderBy('created_at', 'asc')
+            ->paginate(20);
+
+        return response()->json($users);
+    }
+
+    public function updateAppointment(Request $request, $id)
     {
         Gate::authorize('modify-appointment');
 
@@ -63,17 +82,19 @@ class AdminController extends Controller
         return $appointment;
     }
 
-    public function destroy(Request $request)
+    public function destroyAppointment(Request $request, $id)
     {
         Gate::authorize('modify-appointment');
 
-        $request->validate([
-            'id' => 'required|integer',
-        ]);
-
-        $appointment = Appointment::find($request->id);
+        $appointment = Appointment::find($id);
         $appointment->delete();
+    }
 
-        return $appointment;
+    public function destroyUser(Request $request, $id)
+    {
+        Gate::authorize('modify-appointment');
+
+        $user = User::find($id);
+        $user->delete();
     }
 }
