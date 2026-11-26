@@ -3,7 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Appointment;
+use App\Models\Doctor;
 use App\Models\User;
+use App\Notifications\AppointmentUpdated;
+use App\Support\Booking;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 
@@ -70,16 +73,43 @@ class AdminController extends Controller
     {
         Gate::authorize('modify-appointment');
 
-        $request->validate([
-            'status' => 'required|string',
+        $data = $request->validate([
+            'status' => 'sometimes|string|in:pending,scheduled,upcoming,confirmed,completed,cancelled',
+            'date' => 'sometimes|date_format:Y-m-d',
+            'time' => 'sometimes|date_format:H:i',
+            'doctor_id' => 'sometimes|nullable|integer|exists:doctors,id',
+            'doctor' => 'sometimes|string|max:120',
         ]);
 
-        $appointment = Appointment::find($id);
-        $appointment->update([
-            'status' => $request->status
-        ]);
+        $appointment = Appointment::findOrFail($id);
 
-        return $appointment;
+        if (array_key_exists('doctor_id', $data) && $data['doctor_id']) {
+            $data['doctor'] = Doctor::find($data['doctor_id'])->name;
+        } elseif (isset($data['doctor']) && ! array_key_exists('doctor_id', $data)) {
+            $data['doctor_id'] = Doctor::where('name', $data['doctor'])->value('id');
+        }
+
+        if (isset($data['time']) && $data['time'] === substr((string) $appointment->time, 0, 5)) {
+            unset($data['time']); // MySQL returns "10:00:00" - don't treat as a move
+        }
+
+        $appointment->fill($data);
+        $moved = $appointment->isDirty(['date', 'time', 'doctor_id']);
+        $changed = $appointment->isDirty();
+
+        // Admins may book outside working hours, but never on top of another patient.
+        if ($moved && $appointment->status !== 'cancelled') {
+            Booking::assertBookable($appointment->doctorModel()->first(), $appointment->date, $appointment->time, $appointment->id, enforceHours: false);
+            $appointment->reminded_at = null;
+        }
+
+        Booking::write(fn () => $appointment->save());
+
+        if ($changed && $appointment->user) {
+            $appointment->user->notify(new AppointmentUpdated($appointment));
+        }
+
+        return $appointment->load('user');
     }
 
     public function destroyAppointment(Request $request, $id)

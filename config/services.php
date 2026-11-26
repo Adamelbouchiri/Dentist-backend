@@ -41,6 +41,23 @@ return [
         'redirect' => env('GOOGLE_REDIRECT'),
     ],
 
+    'stripe' => [
+        // STRIPE_SECRET_KEY kept as a fallback for the existing .env
+        'secret' => env('STRIPE_SECRET', env('STRIPE_SECRET_KEY')),
+        'webhook_secret' => env('STRIPE_WEBHOOK_SECRET'),
+        'currency' => env('STRIPE_CURRENCY', 'usd'),
+    ],
+
+    'twilio' => [
+        'sid' => env('TWILIO_SID'),
+        'token' => env('TWILIO_TOKEN'),
+        'whatsapp_from' => env('TWILIO_WHATSAPP_FROM'),
+    ],
+
+    'clinic' => [
+        'notify_email' => env('CLINIC_NOTIFY_EMAIL', env('MAIL_FROM_ADDRESS')),
+    ],
+
     'facebook' => [
         'client_id' => env('FACEBOOK_CLIENT_ID'),
         'client_secret' => env('FACEBOOK_CLIENT_SECRET'),

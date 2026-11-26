@@ -35,6 +35,8 @@ class User extends Authenticatable
         'facebook_id',
         'avatar',
         'second_registration_done',
+        'email_reminders',
+        'whatsapp_reminders',
     ];
 
     /**
@@ -57,7 +59,31 @@ class User extends Authenticatable
         return [
             'email_verified_at' => 'datetime',
             'password' => 'hashed',
+            'email_reminders' => 'boolean',
+            'whatsapp_reminders' => 'boolean',
         ];
+    }
+
+    public function isAdmin(): bool
+    {
+        return $this->role === 'admin';
+    }
+
+    public function reviews()
+    {
+        return $this->hasMany(Review::class);
+    }
+
+    /** Admin notes about this patient. */
+    public function notes()
+    {
+        return $this->hasMany(PatientNote::class, 'user_id');
+    }
+
+    /** Phone number for WhatsApp reminders, from the onboarding form. */
+    public function routeNotificationForWhatsApp(): ?string
+    {
+        return $this->secondRegistration?->phone;
     }
 
     public function appointments()
@@ -67,7 +93,7 @@ class User extends Authenticatable
 
     public function secondRegistration()
     {
-        return $this->hasOne(secondRegistration::class);
+        return $this->hasOne(SecondRegistration::class);
     }
 
 }
