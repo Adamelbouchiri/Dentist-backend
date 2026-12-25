@@ -16,7 +16,7 @@ class UserSettingsController extends Controller
         $file = $request->file('avatar');
 
         $fileHash = hash('sha256', file_get_contents($file));
-        $extension = $file->getClientOriginalExtension();
+        $extension = $file->extension(); // from the content, never from the uploaded name
         $fileName = $fileHash . '.' . $extension;
 
         $targetPath = storage_path('app/public/images/' . $fileName);
@@ -67,6 +67,9 @@ class UserSettingsController extends Controller
         // Update to new password
         $user->password = Hash::make($request->password);
         $user->save();
+
+        // Sign out every other device, keep this one.
+        $user->tokens()->where('id', '!=', $user->currentAccessToken()->id ?? 0)->delete();
 
         return response()->json([
             'message' => 'Password changed successfully',

@@ -17,7 +17,7 @@ class User extends Authenticatable
 
     public function sendPasswordResetNotification($token)
     {
-        $url = config('app.frontend_url') . '/reset-password?token=' . $token . '&email=' . $this->email;
+        $url = config('app.frontend_url') . '/reset-password?' . http_build_query(['token' => $token, 'email' => $this->email]);
         $this->notify(new CustomResetPasswordNotification($url));
     }
 
@@ -30,7 +30,6 @@ class User extends Authenticatable
         'name',
         'email',
         'password',
-        'role',
         'google_id',
         'facebook_id',
         'avatar',

@@ -56,6 +56,9 @@ return [
 
     'clinic' => [
         'notify_email' => env('CLINIC_NOTIFY_EMAIL', env('MAIL_FROM_ADDRESS')),
+        'admin_name' => env('ADMIN_NAME', 'Clinic Admin'),
+        'admin_email' => env('ADMIN_EMAIL'),
+        'admin_password' => env('ADMIN_PASSWORD'),
     ],
 
     'facebook' => [

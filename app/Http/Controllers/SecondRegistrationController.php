@@ -24,7 +24,7 @@ class SecondRegistrationController extends Controller
         'emergencyContact' => 'required|string',
     ]);
 
-    $secondRegistration = $request->user()->secondRegistration()->create($data);
+    $secondRegistration = $request->user()->secondRegistration()->updateOrCreate([], $data);
 
     $user = $request->user();
     $user->update([

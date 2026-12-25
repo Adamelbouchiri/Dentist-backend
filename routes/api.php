@@ -12,9 +12,8 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\AvailabilityController;
 use App\Http\Controllers\CatalogueController;
 use App\Http\Controllers\ContactController;
-use App\Http\Controllers\FacebookAuthController;
-use App\Http\Controllers\GoogleAuthController;
 use App\Http\Controllers\NotificationPreferenceController;
+use App\Http\Controllers\OAuthController;
 use App\Http\Controllers\PaymentController;
 use App\Http\Controllers\ResetPasswordController;
 use App\Http\Controllers\ReviewController;
@@ -54,23 +53,22 @@ Route::get('/availability', AvailabilityController::class)->middleware('throttle
 Route::get('/reviews', [ReviewController::class, 'index']);
 Route::post('/contact', [ContactController::class, 'store'])->middleware('throttle:5,1');
 
-Route::post('/login', [AuthController::class, 'login']);
-Route::post('/register', [AuthController::class, 'register']);
+Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:login');
+Route::post('/register', [AuthController::class, 'register'])->middleware('throttle:register');
 Route::post('/second-registration', [SecondRegistrationController::class, 'store'])->middleware('auth:sanctum');
 Route::get('/user-second-registration', [SecondRegistrationController::class, 'show'])->middleware('auth:sanctum');
 Route::post('/logout', [AuthController::class, 'logout'])->middleware('auth:sanctum');
 
-//GoogleAuth
-Route::get('/auth/google/redirect', [GoogleAuthController::class, 'redirect']);
-Route::get('/auth/google/callback', [GoogleAuthController::class, 'callback']);
-
-//FacebookAuth
-Route::get('/auth/facebook/redirect', [FacebookAuthController::class, 'facebookRedirect']);
-Route::get('/auth/facebook/callback', [FacebookAuthController::class, 'facebookCallback']);
+// Google / Facebook sign-in: redirect -> provider -> callback -> one-time code -> exchange
+Route::middleware('throttle:oauth')->prefix('auth')->group(function () {
+    Route::post('/exchange', [OAuthController::class, 'exchange']);
+    Route::get('/{provider}/redirect', [OAuthController::class, 'redirect'])->whereIn('provider', ['google', 'facebook']);
+    Route::get('/{provider}/callback', [OAuthController::class, 'callback'])->whereIn('provider', ['google', 'facebook']);
+});
 
 //Reset Password
-Route::post('/forgot-password', [ResetPasswordController::class, 'sendResetLink']);
-Route::post('/reset-password', [ResetPasswordController::class, 'resetPassword']);
+Route::post('/forgot-password', [ResetPasswordController::class, 'sendResetLink'])->middleware('throttle:password-reset');
+Route::post('/reset-password', [ResetPasswordController::class, 'resetPassword'])->middleware('throttle:password-reset');
 
 //Stripe
 Route::post('/create-payment-intent', [PaymentController::class, 'createIntent'])->middleware(['auth:sanctum', 'throttle:10,1']);
@@ -79,7 +77,7 @@ Route::post('/stripe/webhook', StripeWebhookController::class); // no auth - ver
 //Settings
 Route::post('/update-avatar', [UserSettingsController::class, 'changeAvatar'])->middleware('auth:sanctum');
 Route::post('/update-name', [UserSettingsController::class, 'changeName'])->middleware('auth:sanctum');
-Route::post('/update-password', [UserSettingsController::class, 'changePassword'])->middleware('auth:sanctum');
+Route::post('/update-password', [UserSettingsController::class, 'changePassword'])->middleware(['auth:sanctum', 'throttle:password-change']);
 
 //Admin part
 Route::middleware(['auth:sanctum', 'admin'])->prefix('admin')->group(function () {
