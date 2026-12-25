@@ -8,6 +8,9 @@ use Illuminate\Support\Facades\Hash;
 
 class AuthController extends Controller
 {
+    /** Valid bcrypt hash of a random string: keeps timing equal when the email is unknown. */
+    private const DUMMY_HASH = '$2y$12$2NIVF5S1HMGYBoL38pOOxuKxp8HFNgzIlJRU/M.hd/IEimJx0.GYC';
+
     public function register(Request $request) {
 
         $field = $request->validate([
@@ -28,15 +31,18 @@ class AuthController extends Controller
 
     public function login(Request $request) {
         $request->validate([
-            'email' => 'required|email|exists:users',
-            'password' => 'required',
+            'email' => 'required|email',
+            'password' => 'required|string',
         ]);
 
         $user = User::where('email', $request->email)->first();
 
-        if(!$user || !Hash::check($request->password, $user->password)) {
+        // Same answer for an unknown email and a wrong password.
+        $valid = Hash::check($request->password, $user?->password ?? self::DUMMY_HASH);
+
+        if (! $user || ! $user->password || ! $valid) {
             return response([
-                'message' => ['The provided credentials are incorrect.']
+                'message' => 'The provided credentials are incorrect.',
             ], 401);
         }
 

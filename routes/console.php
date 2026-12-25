@@ -13,6 +13,9 @@ Artisan::command('inspire', function () {
 // 24h reminders (email / WhatsApp per user preferences).
 Schedule::command('appointments:remind')->hourly()->withoutOverlapping();
 
+// Remove expired API tokens.
+Schedule::command('sanctum:prune-expired --hours=24')->daily();
+
 // Free slots held by abandoned card payments (checkout started > 30 min ago, never paid).
 Schedule::call(function () {
     Appointment::where('status', 'pending')

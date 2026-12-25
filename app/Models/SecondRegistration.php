@@ -28,7 +28,16 @@ class SecondRegistration extends Model
     }
 
     protected $casts = [
-        'medicalHistory' => 'array',
+        // Encrypted with APP_KEY: losing the key means losing this data.
+        'insurance' => 'encrypted',
+        'medication' => 'encrypted',
+        'medicationName' => 'encrypted',
+        'medicalHistory' => 'encrypted:array',
+        'otherCondition' => 'encrypted',
+        'phone' => 'encrypted',
+        'email' => 'encrypted',
+        'address' => 'encrypted',
+        'emergencyContact' => 'encrypted',
     ];
 
 }

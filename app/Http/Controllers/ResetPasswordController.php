@@ -18,19 +18,12 @@ class ResetPasswordController extends Controller
     {
         $request->validate(['email' => 'required|email']);
 
-        // Check if user exists
-        if (!User::where('email', $request->email)->exists()) {
-            return response()->json(['message' => 'If this email exists, we\'ve sent a reset link'], 200);
-        }
+        // Runs after the response is sent, and the answer is always the same,
+        // so neither the text nor the timing reveals which emails are registered.
+        $credentials = $request->only('email');
+        dispatch(fn () => Password::sendResetLink($credentials))->afterResponse();
 
-        // Send reset link
-        $status = Password::sendResetLink($request->only('email'));
-
-        return $status === Password::RESET_LINK_SENT
-            ? response()->json(['message' => 'Reset link sent to your email'])
-            : response()->json(['message' => 'Unable to send reset link'], 400);
-
-        
+        return response()->json(['message' => 'If this email exists, we\'ve sent a reset link']);
     }
 
     /**
@@ -50,7 +43,11 @@ class ResetPasswordController extends Controller
                 $user->forceFill([
                     'password' => Hash::make($password),
                     'remember_token' => Str::random(60),
+                    // The reset link proves the user owns this mailbox.
+                    'email_verified_at' => $user->email_verified_at ?? now(),
                 ])->save();
+
+                $user->tokens()->delete(); // sign out every device
             }
         );
 
